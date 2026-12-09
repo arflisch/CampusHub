@@ -1,7 +1,9 @@
 using Arc4u.Dependency.Attribute;
+using Arc4u.Diagnostics;
 using Dev4u.CampusHub.Catalog.Domain.Courses;
 using Dev4u.CampusHub.Catalog.UseCases.Common;
 using FluentResults;
+using Microsoft.Extensions.Logging;
 
 namespace Dev4u.CampusHub.Catalog.UseCases.Courses;
 
@@ -10,7 +12,7 @@ namespace Dev4u.CampusHub.Catalog.UseCases.Courses;
 /// <see cref="AnnounceCourseCancellations"/> then tells Enrollment, which refunds and notifies every student.
 /// </summary>
 [Export, Scoped]
-public sealed class CancelCourse(ICourseRepository courses, TimeProvider timeProvider)
+public sealed class CancelCourse(ICourseRepository courses, TimeProvider timeProvider, ILogger<CancelCourse> logger)
 {
     public async Task<Result<CourseDto>> ExecuteAsync(Guid courseId, string userId, CancellationToken cancellationToken) =>
         await ConcurrencyRetry.ExecuteAsync(async ct =>
@@ -33,6 +35,7 @@ public sealed class CancelCourse(ICourseRepository courses, TimeProvider timePro
             if (saved.IsSuccess && !wasCancelled)
             {
                 CatalogMetrics.RecordCancelled();
+                logger.Business().LogCourseCancelled(course.Code, course.Id, course.TeacherId);
             }
 
             return saved.IsFailed ? saved.ToResult<CourseDto>() : Result.Ok(course.ToDto(now));

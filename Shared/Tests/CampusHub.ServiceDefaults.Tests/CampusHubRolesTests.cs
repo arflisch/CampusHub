@@ -41,7 +41,7 @@ public class CampusHubRolesTests
 
         CampusHubRoles.RolesOf(Token("u1"), options).Should().Equal(CampusHubRoles.User, CampusHubRoles.Teacher);
         CampusHubRoles.OperationsOf(CampusHubRoles.RolesOf(Token("u3"), options))
-                      .Should().Equal(Access.AccessApplication, Access.CanSeeSwaggerFrontendApi, Access.CanSeeJobs);
+                      .Should().Equal(Access.AccessApplication, Access.CanSeeSwaggerFrontendApi, Access.CanSeeJobs, Access.CanSeeBusinessLogs);
         CampusHubRoles.RolesOf(Token("u11"), options).Should().Equal([CampusHubRoles.User], "ids are matched exactly, not as prefixes");
     }
 

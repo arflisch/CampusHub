@@ -1,7 +1,9 @@
 using Arc4u.Dependency.Attribute;
+using Arc4u.Diagnostics;
 using Dev4u.CampusHub.Enrollment.Domain.Enrollments;
 using Dev4u.CampusHub.Enrollment.UseCases.Common;
 using FluentResults;
+using Microsoft.Extensions.Logging;
 
 namespace Dev4u.CampusHub.Enrollment.UseCases.Enrollments;
 
@@ -111,7 +113,7 @@ public sealed class RefundEnrollmentPayment(IEnrollmentRepository enrollments, I
 /// EnrollmentConfirmed outbox message are written in one transaction by the repository.
 /// </summary>
 [Export, Scoped]
-public sealed class ConfirmEnrollment(IEnrollmentRepository enrollments, ICourseSeats seats, TimeProvider timeProvider)
+public sealed class ConfirmEnrollment(IEnrollmentRepository enrollments, ICourseSeats seats, TimeProvider timeProvider, ILogger<ConfirmEnrollment> logger)
 {
     public Task<Result> ExecuteAsync(Guid enrollmentId, CancellationToken cancellationToken) =>
         ConcurrencyRetry.ExecuteAsync(async ct =>
@@ -154,6 +156,7 @@ public sealed class ConfirmEnrollment(IEnrollmentRepository enrollments, ICourse
             if (saved.IsSuccess)
             {
                 EnrollmentMetrics.RecordConfirmed(now - enrollment.RequestedAt);
+                logger.Business().LogEnrollmentConfirmed(enrollment.Id, enrollment.StudentId, enrollment.CourseId);
             }
 
             return saved;
@@ -162,7 +165,7 @@ public sealed class ConfirmEnrollment(IEnrollmentRepository enrollments, ICourse
 
 /// <summary>Final step of a failed saga: record why the enrollment was refused.</summary>
 [Export, Scoped]
-public sealed class RejectEnrollment(IEnrollmentRepository enrollments, TimeProvider timeProvider)
+public sealed class RejectEnrollment(IEnrollmentRepository enrollments, TimeProvider timeProvider, ILogger<RejectEnrollment> logger)
 {
     public Task<Result> ExecuteAsync(Guid enrollmentId, string reasonCode, CancellationToken cancellationToken) =>
         ConcurrencyRetry.ExecuteAsync(async ct =>
@@ -189,6 +192,7 @@ public sealed class RejectEnrollment(IEnrollmentRepository enrollments, TimeProv
             if (saved.IsSuccess)
             {
                 EnrollmentMetrics.RecordRejected(reasonCode, now - enrollment.RequestedAt);
+                logger.Business().LogEnrollmentRejected(enrollment.Id, enrollment.StudentId, enrollment.CourseId, reasonCode);
             }
 
             return saved;

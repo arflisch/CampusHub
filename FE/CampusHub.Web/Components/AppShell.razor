@@ -1,0 +1,98 @@
+@inherits ViewModelComponentBase<ShellViewModel>
+@inject AppMode Mode
+@inject NavigationManager Navigation
+
+@*
+    The frame of every page: app bar (brand, theme, signed-in user), navigation and content. One component owns the
+    ShellViewModel so the user and the unread count are loaded once. Teaching is only shown to teachers, Business log to
+    administrators; the services check the right again. On a narrow screen the navigation becomes a drawer.
+*@
+<div class="shell @(_navOpen ? "nav-open" : null)">
+    <HelixAppBar Class="shell-bar" Sticky OnMenuClick="ToggleNav">
+        <Start>
+            <a class="brand" href="">
+                <img src="favicon.svg" alt="" width="26" height="26" />
+                <span>CampusHub</span>
+            </a>
+        </Start>
+        <End>
+            <HelixButton Variant="HelixVariant.Ghost" Icon="@ThemeIcon" Tooltip="@ThemeTooltip" aria-label="@ThemeTooltip" OnClick="NextThemeAsync" />
+            @if (ViewModel.User is { } user)
+            {
+                <HelixAvatar Name="@user.DisplayName" Size="HelixSize.Sm" Tooltip="@user.DisplayName" />
+                <span class="user-name">@user.DisplayName</span>
+            }
+            @if (!Mode.IsDemo)
+            {
+                @* Ends the cookie session and the OpenID Connect session: a full page load, not a client-side route. *@
+                <HelixButton Variant="HelixVariant.Ghost" Size="HelixSize.Sm" OnClick="SignOut">Sign out</HelixButton>
+            }
+        </End>
+    </HelixAppBar>
+
+    @if (Mode.IsDemo)
+    {
+        <HelixAlert Class="demo-ribbon" Severity="HelixSeverity.Warning" ShowIcon="false">Demo mode: in-memory data, no backend involved.</HelixAlert>
+    }
+
+    <div class="shell-body">
+        <div class="shell-nav-backdrop" @onclick="CloseNav"></div>
+        <HelixNavMenu Class="shell-nav" AriaLabel="Main">
+            <HelixNavItem Text="Catalogue" Icon="home" Href="" Match="NavLinkMatch.All" OnClick="CloseNav" />
+            <HelixNavItem Text="My enrollments" Icon="list" Href="enrollments" OnClick="CloseNav" />
+            @if (ViewModel.IsTeacher)
+            {
+                <HelixNavItem Text="Teaching" Icon="edit" Href="teaching" OnClick="CloseNav" />
+            }
+            <HelixNavItem Text="Notifications" Icon="bell" Href="notifications" OnClick="CloseNav"
+                          Badge="@(ViewModel.UnreadCount > 0 ? ViewModel.UnreadCount.ToString(System.Globalization.CultureInfo.CurrentCulture) : null)" />
+            <HelixNavItem Text="My account" Icon="user" Href="account" OnClick="CloseNav" />
+            @if (ViewModel.IsAdmin)
+            {
+                <HelixNavItem Text="Business log" Icon="clock" Href="business-log" OnClick="CloseNav" />
+            }
+        </HelixNavMenu>
+
+        <main class="content">
+            @ChildContent
+        </main>
+    </div>
+</div>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public HelixThemeMode ThemeMode { get; set; }
+
+    [Parameter] public EventCallback<HelixThemeMode> ThemeModeChanged { get; set; }
+
+    private bool _navOpen;
+
+    private void ToggleNav() => _navOpen = !_navOpen;
+
+    private void CloseNav() => _navOpen = false;
+
+    private void SignOut() => Navigation.NavigateTo("frontend/Environment/logout?returnUrl=/", forceLoad: true);
+
+    // System (follows the computer) → light → dark → system.
+    private Task NextThemeAsync() => ThemeModeChanged.InvokeAsync(ThemeMode switch
+    {
+        HelixThemeMode.System => HelixThemeMode.Light,
+        HelixThemeMode.Light => HelixThemeMode.Dark,
+        _ => HelixThemeMode.System,
+    });
+
+    private string ThemeIcon => ThemeMode switch
+    {
+        HelixThemeMode.Light => "sun",
+        HelixThemeMode.Dark => "moon",
+        _ => "settings",
+    };
+
+    private string ThemeTooltip => ThemeMode switch
+    {
+        HelixThemeMode.Light => "Light theme (click for dark)",
+        HelixThemeMode.Dark => "Dark theme (click to follow the system)",
+        _ => "Theme follows the system (click for light)",
+    };
+}

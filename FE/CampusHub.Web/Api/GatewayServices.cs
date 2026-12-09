@@ -109,6 +109,26 @@ internal sealed class GatewayNotificationService(IHttpClientFactory httpClientFa
             cancellationToken);
 }
 
+internal sealed record BusinessLogWire(DateTime Time, string Level, string Message, string? Application, string? Identity, string? TraceId,
+                                       Dictionary<string, string>? Properties, string? Exception);
+
+internal sealed class GatewayBusinessLogService(IHttpClientFactory httpClientFactory) : IBusinessLogService
+{
+    public Task<Result<IReadOnlyList<BusinessLogItem>>> ListAsync(DateTimeOffset from, string? service, CancellationToken cancellationToken)
+    {
+        var query = $"notification/frontend/business-logs?from={Uri.EscapeDataString(from.UtcDateTime.ToString("O", System.Globalization.CultureInfo.InvariantCulture))}&limit=2000";
+        if (!string.IsNullOrEmpty(service)) query += $"&application={Uri.EscapeDataString(service)}";
+        return GatewayApi.SendAsync<List<BusinessLogWire>, IReadOnlyList<BusinessLogItem>>(
+            httpClientFactory.CreateClient(GatewayBackend.ClientName), () => GatewayApi.Get(query),
+            wire => [.. wire.Select(e => new BusinessLogItem(new DateTimeOffset(DateTime.SpecifyKind(e.Time, DateTimeKind.Utc)), e.Level, e.Message,
+                                                              e.Application, e.TraceId)
+            {
+                Identity = e.Identity, Properties = e.Properties, Exception = e.Exception,
+            })],
+            cancellationToken);
+    }
+}
+
 internal sealed class GatewayAccountService(IHttpClientFactory httpClientFactory) : IAccountService
 {
     private HttpClient Http => httpClientFactory.CreateClient(GatewayBackend.ClientName);
@@ -146,6 +166,7 @@ internal static class GatewayBackend
         services.AddScoped<ICourseCatalog, GatewayCourseCatalog>();
         services.AddScoped<IEnrollmentService, GatewayEnrollmentService>();
         services.AddScoped<INotificationService, GatewayNotificationService>();
+        services.AddScoped<IBusinessLogService, GatewayBusinessLogService>();
         services.AddScoped<ICurrentUserService, GatewayCurrentUserService>();
         services.AddScoped<IAccountService, GatewayAccountService>();
         services.AddSingleton<ILiveUpdates>(_ => new SignalRLiveUpdates(new Uri(baseAddress, "notification/hubs/campus")));

@@ -34,6 +34,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
 using Serilog;
+using Dev4u.CampusHub.BusinessLogs;
 using MongoDB.Driver;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -246,6 +247,8 @@ try
 
     app.RegisterEnvironmentApis();
     app.RegisterNotificationsApis();
+    // The business log of every service (shared CampusHub_Logs database), for the administrators' page.
+    app.MapBusinessLogsApi();
 
     app.MapControllers();
     app.MapHub<Dev4u.CampusHub.Notification.Host.Infrastructure.LiveHub>("hubs/campus");

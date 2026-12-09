@@ -1,23 +1,22 @@
-@using Dev4u.CampusHub.Web.Presentation.Models
-
-<span class="badge badge-@Css">@Text</span>
+@* The state of an enrollment, a course or a payment, as a colored chip. *@
+<HelixChip Text="@Text" Color="@Color" Size="HelixSize.Sm" />
 
 @code {
     [Parameter] public EnrollmentState? Enrollment { get; set; }
     [Parameter] public CourseState? Course { get; set; }
+    [Parameter] public PaymentState? Payment { get; set; }
 
-    private string Css => Enrollment switch
+    private string Color => (Enrollment, Course, Payment) switch
     {
-        EnrollmentState.Requested or EnrollmentState.SeatHeld or EnrollmentState.Paid => "pending",
-        EnrollmentState.Confirmed => "success",
-        EnrollmentState.Rejected => "danger",
-        EnrollmentState.Cancelled => "neutral",
-        _ => Course switch
-        {
-            CourseState.Published => "success",
-            CourseState.Cancelled => "danger",
-            _ => "neutral",
-        },
+        (EnrollmentState.Requested or EnrollmentState.SeatHeld or EnrollmentState.Paid, _, _) => "warning",
+        (EnrollmentState.Confirmed, _, _) => "success",
+        (EnrollmentState.Rejected, _, _) => "danger",
+        (EnrollmentState.Cancelled, _, _) => "neutral",
+        (_, CourseState.Published, _) => "success",
+        (_, CourseState.Cancelled, _) => "danger",
+        (_, _, PaymentState.Captured) => "success",
+        (_, _, PaymentState.Declined) => "danger",
+        _ => "neutral",
     };
 
     private string Text => Enrollment switch
@@ -28,6 +27,6 @@
         EnrollmentState.Confirmed => "Confirmed",
         EnrollmentState.Rejected => "Rejected",
         EnrollmentState.Cancelled => "Cancelled",
-        _ => Course?.ToString() ?? string.Empty,
+        _ => Course?.ToString() ?? Payment?.ToString() ?? string.Empty,
     };
 }

@@ -1,13 +1,15 @@
 using Arc4u.Dependency.Attribute;
+using Arc4u.Diagnostics;
 using Dev4u.CampusHub.Catalog.Domain.Courses;
 using Dev4u.CampusHub.Catalog.UseCases.Common;
 using FluentResults;
+using Microsoft.Extensions.Logging;
 
 namespace Dev4u.CampusHub.Catalog.UseCases.Courses;
 
 /// <summary>The teacher who owns a course opens it for enrollment.</summary>
 [Export, Scoped]
-public sealed class PublishCourse(ICourseRepository courses, TimeProvider timeProvider)
+public sealed class PublishCourse(ICourseRepository courses, TimeProvider timeProvider, ILogger<PublishCourse> logger)
 {
     public async Task<Result<CourseDto>> ExecuteAsync(Guid courseId, string userId, CancellationToken cancellationToken) =>
         await ConcurrencyRetry.ExecuteAsync(async ct =>
@@ -30,6 +32,7 @@ public sealed class PublishCourse(ICourseRepository courses, TimeProvider timePr
             if (saved.IsSuccess && wasDraft)
             {
                 CatalogMetrics.RecordPublished();
+                logger.Business().LogCoursePublished(course.Code, course.Id, course.TeacherId);
             }
 
             return saved.IsFailed ? saved.ToResult<CourseDto>() : Result.Ok(course.ToDto(now));

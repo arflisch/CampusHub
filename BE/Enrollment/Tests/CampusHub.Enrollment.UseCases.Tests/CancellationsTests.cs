@@ -45,7 +45,9 @@ public class CancellationsTests
         return enrollment;
     }
 
-    private CancelMyEnrollment CancelMine => new(_repository.Object, _payments.Object, _seats.Object, TimeProvider.System);
+    private readonly TestLoggers _loggers = new();
+
+    private CancelMyEnrollment CancelMine => new(_repository.Object, _payments.Object, _seats.Object, TimeProvider.System, _loggers.For<CancelMyEnrollment>());
 
     [Fact]
     public async Task A_student_cancelling_is_refunded_and_gives_the_seat_back()

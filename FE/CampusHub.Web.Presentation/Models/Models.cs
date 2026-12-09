@@ -106,4 +106,31 @@ public sealed record EnrollmentChange(Guid EnrollmentId, Guid CourseId, Enrollme
 public sealed record NotificationItem(Guid Id, string Title, string Message, DateTimeOffset CreatedAt, bool IsRead);
 
 /// <summary>The signed-in user and what the gateway says they may do (the services check the rights again).</summary>
+/// <summary>An entry of the business log: an enrollment confirmed, a course published… written by a service.</summary>
+public sealed record BusinessLogItem(DateTimeOffset Time, string Level, string Message, string? Service, string? TraceId)
+{
+    /// <summary>The user id when it happened in a user's request.</summary>
+    public string? Identity { get; init; }
+
+    /// <summary>The structured values of the event (CourseId, EnrollmentId…).</summary>
+    public IReadOnlyDictionary<string, string>? Properties { get; init; }
+
+    /// <summary>The exception, with its stack trace, when the entry is an error.</summary>
+    public string? Exception { get; init; }
+
+    // Properties is compared by content, so an entry that comes back from the server equals the one already shown.
+    public bool Equals(BusinessLogItem? other) =>
+        other is not null && Time == other.Time && Level == other.Level && Message == other.Message && Service == other.Service
+        && TraceId == other.TraceId && Identity == other.Identity && Exception == other.Exception
+        && (Properties ?? Empty).Count == (other.Properties ?? Empty).Count
+        && (Properties ?? Empty).All(p => other.Properties!.TryGetValue(p.Key, out var v) && v == p.Value);
+
+    public override int GetHashCode() => HashCode.Combine(Time, Level, Message, Service, TraceId);
+
+    private static readonly IReadOnlyDictionary<string, string> Empty = new Dictionary<string, string>();
+}
+
+/// <summary>The period of the business log page.</summary>
+public enum BusinessLogPeriod { LastDay, LastWeek, LastMonth }
+
 public sealed record CurrentUser(string UserId, string DisplayName, bool IsTeacher = false, bool IsAdmin = false);

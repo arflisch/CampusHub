@@ -28,9 +28,12 @@ public sealed partial class ShellViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTeacher))]
+    [NotifyPropertyChangedFor(nameof(IsAdmin))]
     public partial CurrentUser? User { get; private set; }
 
     public bool IsTeacher => User?.IsTeacher == true;
+
+    public bool IsAdmin => User?.IsAdmin == true;
 
     public int UnreadCount => _counter.Unread;
 

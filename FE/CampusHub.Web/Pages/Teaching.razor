@@ -1,5 +1,6 @@
 @page "/teaching"
 @inherits ViewModelComponentBase<TeachingViewModel>
+@inject HelixConfirmService Confirm
 
 <PageTitle>Teaching · CampusHub</PageTitle>
 
@@ -11,7 +12,7 @@
 </div>
 
 <Banner Message="@ViewModel.ErrorMessage" OnDismiss="() => ViewModel.DismissErrorCommand.Execute(null)" />
-<Banner Message="@ViewModel.InfoMessage" Kind="info" />
+<Banner Message="@ViewModel.InfoMessage" Severity="HelixSeverity.Info" />
 
 @if (ViewModel.IsTeacher is null)
 {
@@ -20,141 +21,130 @@
 
 @if (ViewModel.IsTeacher == false)
 {
-    <section class="panel">
-        <h2>Teachers only</h2>
-        <p class="muted">
+    <HelixCard Title="Teachers only">
+        <p>
             Your account doesn't have the teacher role yet. An administrator grants it in the identity provider
             (permission <span class="code">campushub:teach</span>) or, in development, by adding your user id to the
             AppHost secret <span class="code">CampusHub:Teachers</span>.
         </p>
         <p>Your user id: <span class="code">@ViewModel.UserId</span></p>
-    </section>
+    </HelixCard>
     return;
 }
 
-<section class="panel">
-    <h2>New course</h2>
-    <form class="form" @onsubmit="CreateAsync" @onsubmit:preventDefault>
-        <label>
-            <span>Code</span>
-            <input @bind="ViewModel.Code" @bind:event="oninput" placeholder="DOTNET-101" maxlength="20" autocomplete="off" />
-            <small class="field-error">@ViewModel.CodeError</small>
-        </label>
-        <label class="grow">
-            <span>Title</span>
-            <input @bind="ViewModel.Title" @bind:event="oninput" placeholder="Modern .NET from scratch" maxlength="200" />
-            <small class="field-error">@ViewModel.TitleError</small>
-        </label>
-        <label>
-            <span>First day</span>
-            <input type="date" @bind="ViewModel.StartsOn" @bind:event="oninput" />
-        </label>
-        <label>
-            <span>Last day</span>
-            <input type="date" @bind="ViewModel.EndsOn" @bind:event="oninput" />
-            <small class="field-error">@ViewModel.ScheduleError</small>
-        </label>
-        <label>
-            <span>Price (€)</span>
-            <input type="number" min="0" max="@TeachingViewModel.MaxPrice" step="0.01" @bind="ViewModel.Price" @bind:event="oninput" />
-            <small class="field-error">@ViewModel.PriceError</small>
-        </label>
-        <label>
-            <span>Seats</span>
-            <input type="number" min="1" max="@TeachingViewModel.MaxCapacity" @bind="ViewModel.Capacity" @bind:event="oninput" />
-            <small class="field-error">@ViewModel.CapacityError</small>
-        </label>
-        <CommandButton Command="ViewModel.CreateCommand" CssClass="btn btn-primary" BusyText="Creating…" Type="submit">Create</CommandButton>
-    </form>
+<section>
+    <HelixCard Title="New course">
+        @* Enter submits through the command too, so CanExecute is honoured either way. *@
+        <form @onsubmit="CreateAsync" @onsubmit:preventDefault>
+            <div class="form">
+                <HelixTextField Label="Code" Placeholder="DOTNET-101" Required UpdateOn="HelixUpdateOn.Input"
+                                @bind-Value="ViewModel.Code" Error="@ViewModel.CodeError" maxlength="20" autocomplete="off" />
+                <HelixTextField Class="wide" Label="Title" Placeholder="Modern .NET from scratch" Required UpdateOn="HelixUpdateOn.Input"
+                                @bind-Value="ViewModel.Title" Error="@ViewModel.TitleError" maxlength="200" />
+                <HelixDatePicker Label="First day" Value="ViewModel.StartsOn" ValueChanged="d => ViewModel.StartsOn = d ?? ViewModel.StartsOn"
+                                 Clearable="false" />
+                <HelixDatePicker Label="Last day" Value="ViewModel.EndsOn" ValueChanged="d => ViewModel.EndsOn = d ?? ViewModel.EndsOn"
+                                 Clearable="false" Error="@ViewModel.ScheduleError" />
+                <HelixNumberField Label="Price" Unit="€" Min="0" Max="(double)TeachingViewModel.MaxPrice" Step="1" Decimals="2"
+                                  Value="(double)ViewModel.Price" ValueChanged="v => ViewModel.Price = (decimal)(v ?? 0)"
+                                  Error="@ViewModel.PriceError" Hint="0 for a free course" />
+                <HelixNumberField Label="Seats" Min="1" Max="TeachingViewModel.MaxCapacity" Decimals="0"
+                                  Value="ViewModel.Capacity" ValueChanged="v => ViewModel.Capacity = (int)(v ?? 0)"
+                                  Error="@ViewModel.CapacityError" />
+            </div>
+            <div class="form-actions">
+                <CommandButton Command="ViewModel.CreateCommand" Variant="HelixVariant.Solid" Icon="plus" BusyText="Creating…" Type="submit">Create</CommandButton>
+            </div>
+        </form>
+    </HelixCard>
 </section>
 
 <section>
     <h2>My courses</h2>
     @if (ViewModel.IsEmpty && !ViewModel.LoadCommand.IsRunning)
     {
-        <div class="empty">You don't teach any course yet.</div>
+        <HelixEmptyState Icon="calendar" Title="No course yet" Description="You don't teach any course yet: create one above." Framed />
     }
     else
     {
-        <ul class="list">
+        <div class="stack">
             @foreach (var course in ViewModel.MyCourses)
             {
-                <li class="row" @key="course.Id">
-                    <div>
-                        <div class="row-title"><span class="code">@course.Code</span> @course.Title</div>
-                        <div class="muted small">
-                            @course.StartsAt.ToString("d MMM yyyy") → @course.EndsAt.ToString("d MMM yyyy")
-                            · @Money.Format(course.PriceInCents) · @course.Capacity seats · @(course.Capacity - course.SeatsLeft) taken
+                <HelixCard @key="course.Id">
+                    <div class="list-item">
+                        <div class="list-item-head">
+                            <div>
+                                <div class="row-title"><span class="code">@course.Code</span> @course.Title</div>
+                                <div class="muted small">
+                                    @course.StartsAt.ToString("d MMM yyyy") → @course.EndsAt.ToString("d MMM yyyy")
+                                    · @Money.Format(course.PriceInCents) · @course.Capacity seats · @(course.Capacity - course.SeatsLeft) taken
+                                </div>
+                            </div>
+                            <div class="row-actions">
+                                <StatusBadge Course="course.State" />
+                                @if (course.State == CourseState.Draft)
+                                {
+                                    <CommandButton Command="ViewModel.PublishCommand" Parameter="course" Variant="HelixVariant.Solid" BusyText="Publishing…">Publish</CommandButton>
+                                }
+                                else
+                                {
+                                    <CommandButton Command="ViewModel.ToggleParticipantsCommand" Parameter="course" Icon="user" BusyText="Loading…">
+                                        @(ViewModel.ShownParticipantsOf == course.Id ? "Hide participants" : "Participants")
+                                    </CommandButton>
+                                }
+                                @if (ViewModel.CanCancelCourse(course))
+                                {
+                                    <HelixButton Variant="HelixVariant.Ghost" Color="danger"
+                                                 Disabled="@(!ViewModel.CancelCourseCommand.CanExecute(course))"
+                                                 OnClick="() => CancelCourseAsync(course)">
+                                        Cancel course
+                                    </HelixButton>
+                                }
+                            </div>
                         </div>
-                    </div>
-                    <div class="row-actions">
-                        <StatusBadge Course="course.State" />
-                        @if (course.State == CourseState.Draft)
+                        @if (ViewModel.ShownParticipantsOf == course.Id)
                         {
-                            <CommandButton Command="ViewModel.PublishCommand" Parameter="course" CssClass="btn btn-primary" BusyText="Publishing…">Publish</CommandButton>
-                        }
-                        @if (course.State != CourseState.Draft)
-                        {
-                            <CommandButton Command="ViewModel.ToggleParticipantsCommand" Parameter="course" CssClass="btn btn-ghost" BusyText="Loading…">
-                                @(ViewModel.ShownParticipantsOf == course.Id ? "Hide participants" : "Participants")
-                            </CommandButton>
-                        }
-                        @if (ViewModel.CanCancelCourse(course))
-                        {
-                            if (_confirming == course.Id)
-                            {
-                                <CommandButton Command="ViewModel.CancelCourseCommand" Parameter="course" CssClass="btn btn-danger" BusyText="Cancelling…">
-                                    Confirm: refund everyone
-                                </CommandButton>
-                                <button type="button" class="btn btn-ghost" @onclick="() => _confirming = null">Keep it</button>
-                            }
-                            else
-                            {
-                                <button type="button" class="btn btn-ghost" @onclick="() => _confirming = course.Id">Cancel course</button>
-                            }
+                            <HelixDataGrid Items="ViewModel.Participants" ItemKey="p => p.EnrollmentId" Density="HelixSize.Sm"
+                                           EmptyText="Nobody enrolled yet." Exportable ExportFileName="@($"{course.Code}-participants")">
+                                <HelixColumn TItem="ParticipantItem" Title="Student" Field="p => p.DisplayName" Sortable />
+                                <HelixColumn TItem="ParticipantItem" Title="Requested" Field="p => p.RequestedAt" Sortable>
+                                    <Template>@context.RequestedAt.ToLocalTime().ToString("g")</Template>
+                                </HelixColumn>
+                                <HelixColumn TItem="ParticipantItem" Title="Status" Field="p => p.State" Sortable>
+                                    <Template><StatusBadge Enrollment="context.State" /></Template>
+                                </HelixColumn>
+                            </HelixDataGrid>
                         }
                     </div>
-                    @if (ViewModel.ShownParticipantsOf == course.Id)
-                    {
-                        <div class="participants">
-                            @if (ViewModel.Participants.Count == 0)
-                            {
-                                <span class="muted small">Nobody enrolled yet.</span>
-                            }
-                            else
-                            {
-                                <table>
-                                    <thead><tr><th>Student</th><th>Requested</th><th>Status</th></tr></thead>
-                                    <tbody>
-                                        @foreach (var participant in ViewModel.Participants)
-                                        {
-                                            <tr @key="participant.EnrollmentId">
-                                                <td>@participant.DisplayName</td>
-                                                <td class="muted">@participant.RequestedAt.ToLocalTime().ToString("g")</td>
-                                                <td><StatusBadge Enrollment="participant.State" /></td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            }
-                        </div>
-                    }
-                </li>
+                </HelixCard>
             }
-        </ul>
+        </div>
     }
 </section>
 
 @code {
-    // Two-step cancellation of a course: the first click asks to confirm.
-    private Guid? _confirming;
-
-    // Submitting with Enter goes through the command too, so CanExecute is honoured either way.
     private async Task CreateAsync()
     {
         if (ViewModel.CreateCommand.CanExecute(null))
         {
             await ViewModel.CreateCommand.ExecuteAsync(null);
+        }
+    }
+
+    // Cancelling a course cancels and refunds every enrollment: ask first.
+    private async Task CancelCourseAsync(CourseItem course)
+    {
+        var confirmed = await Confirm.AskAsync(new HelixConfirmOptions($"Cancel {course.Code}?")
+        {
+            Message = "Enrollments close, every student is notified and refunded. This cannot be undone.",
+            ConfirmText = "Cancel the course",
+            CancelText = "Keep it",
+            Danger = true,
+        });
+
+        if (confirmed && ViewModel.CancelCourseCommand.CanExecute(course))
+        {
+            await ViewModel.CancelCourseCommand.ExecuteAsync(course);
         }
     }
 }

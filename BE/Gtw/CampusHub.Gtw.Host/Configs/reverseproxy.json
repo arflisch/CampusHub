@@ -276,7 +276,19 @@
           }
         ]
       },
-      "notification/notifications": {
+      "notification/business-logs": {
+      "ClusterId": "notification",
+      "AuthorizationPolicy": "CanSeeBusinessLogs",
+      "Match": {
+        "Path": "/notification/frontend/business-logs"
+      },
+      "Transforms": [
+        {
+          "PathPattern": "/frontend/business-logs"
+        }
+      ]
+    },
+    "notification/notifications": {
         "ClusterId": "notification",
         "AuthorizationPolicy": "AccessApplication",
         "Match": {

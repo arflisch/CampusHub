@@ -1,5 +1,6 @@
 @page "/enrollments"
 @inherits ViewModelComponentBase<MyEnrollmentsViewModel>
+@inject HelixConfirmService Confirm
 
 <PageTitle>My enrollments · CampusHub</PageTitle>
 
@@ -7,83 +8,138 @@
     <div>
         <h1>My enrollments</h1>
         <p class="muted">
-            Each request runs a saga: hold a seat, then confirm it.
+            Each request runs a saga: hold a seat, pay, then confirm it.
             @if (ViewModel.IsPolling)
             {
                 <span class="live"><span class="dot"></span>Updating live</span>
             }
         </p>
     </div>
-    <CommandButton Command="ViewModel.LoadCommand" CssClass="btn btn-ghost" BusyText="Refreshing…">Refresh</CommandButton>
+    <CommandButton Command="ViewModel.LoadCommand" Icon="refresh" BusyText="Refreshing…">Refresh</CommandButton>
 </div>
 
 <Banner Message="@ViewModel.ErrorMessage" OnDismiss="() => ViewModel.DismissErrorCommand.Execute(null)" />
-<Banner Message="@ViewModel.InfoMessage" Kind="info" />
+<Banner Message="@ViewModel.InfoMessage" Severity="HelixSeverity.Info" />
 
-@if (ViewModel.IsEmpty && !ViewModel.LoadCommand.IsRunning)
+@if (ViewModel.IsEmpty && ViewModel.LoadCommand.IsRunning)
 {
-    <div class="empty">You have not requested any enrollment yet. <a href="">Browse the catalogue</a>.</div>
+    <HelixCard Loading />
+}
+else if (ViewModel.IsEmpty)
+{
+    <HelixEmptyState Icon="inbox" Title="No enrollment yet" Description="You have not requested any enrollment yet." Framed>
+        <Actions>
+            <HelixButton OnClick="@(() => Navigation.NavigateTo(""))">Browse the catalogue</HelixButton>
+        </Actions>
+    </HelixEmptyState>
 }
 else
 {
-    <ul class="list">
+    <div class="stack">
         @foreach (var enrollment in ViewModel.Enrollments)
         {
-            <li class="row" @key="enrollment.Id">
-                <div>
-                    <div class="row-title">@(enrollment.CourseTitle ?? "Course")</div>
-                    <div class="muted small">
-                        Requested @enrollment.RequestedAt.ToLocalTime().ToString("g")
-                        @if (enrollment.CourseStartsAt is { } startsAt)
-                        {
-                            <span> · starts @startsAt.ToString("d MMM yyyy")</span>
-                        }
-                        @if (enrollment.State == EnrollmentState.Rejected)
-                        {
-                            <span> · @MyEnrollmentsViewModel.DescribeRejection(enrollment)</span>
-                        }
-                        @if (enrollment.State == EnrollmentState.Cancelled)
-                        {
-                            <span> · @(enrollment.CancellationReason == "course.cancelled" ? "the course was cancelled by its teacher" : "cancelled by you")@(enrollment.CoursePriceInCents > 0 ? ", refunded" : string.Empty)</span>
-                        }
+            var saga = Saga.Of(enrollment);
+            <HelixCard @key="enrollment.Id">
+                <div class="list-item">
+                    <div class="list-item-head">
+                        <div>
+                            <div class="row-title">@(enrollment.CourseTitle ?? "Course")</div>
+                            <div class="muted small">
+                                Requested @enrollment.RequestedAt.ToLocalTime().ToString("g")
+                                @if (enrollment.CourseStartsAt is { } startsAt)
+                                {
+                                    <span> · starts @startsAt.ToString("d MMM yyyy")</span>
+                                }
+                                @if (enrollment.State == EnrollmentState.Rejected)
+                                {
+                                    <span> · @MyEnrollmentsViewModel.DescribeRejection(enrollment)</span>
+                                }
+                                @if (enrollment.State == EnrollmentState.Cancelled)
+                                {
+                                    <span> · @(enrollment.CancellationReason == "course.cancelled" ? "the course was cancelled by its teacher" : "cancelled by you")@(enrollment.CoursePriceInCents > 0 ? ", refunded" : string.Empty)</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="row-actions">
+                            <StatusBadge Enrollment="enrollment.State" />
+                            @if (ViewModel.CanCancel(enrollment))
+                            {
+                                <HelixButton Variant="HelixVariant.Ghost" Color="danger" Size="HelixSize.Sm"
+                                             Disabled="@(!ViewModel.CancelCommand.CanExecute(enrollment))"
+                                             OnClick="() => CancelAsync(enrollment)">
+                                    Cancel enrollment
+                                </HelixButton>
+                            }
+                        </div>
                     </div>
+                    <HelixStepper Steps="saga.Steps" ActiveIndex="saga.Active" ErrorSteps="saga.Errors" Clickable="false"
+                                  Size="HelixSize.Sm" AriaLabel="Saga progress" />
                 </div>
-                <div class="steps" aria-label="Saga progress">
-                    <span class="step @(enrollment.State != EnrollmentState.Rejected ? "done" : "failed")">Requested</span>
-                    <span class="step @(enrollment.State is EnrollmentState.SeatHeld or EnrollmentState.Paid or EnrollmentState.Confirmed or EnrollmentState.Cancelled ? "done" : string.Empty)">Seat held</span>
-                    @if (enrollment.CoursePriceInCents > 0)
-                    {
-                        <span class="step @(enrollment.State is EnrollmentState.Paid or EnrollmentState.Confirmed or EnrollmentState.Cancelled ? "done" : string.Empty)">Paid @Money.Format(enrollment.CoursePriceInCents)</span>
-                    }
-                    <span class="step @(enrollment.State is EnrollmentState.Confirmed or EnrollmentState.Cancelled ? "done" : string.Empty)">Confirmed</span>
-                    @if (enrollment.State == EnrollmentState.Cancelled)
-                    {
-                        <span class="step failed">Cancelled</span>
-                    }
-                </div>
-                <div class="row-actions">
-                    <StatusBadge Enrollment="enrollment.State" />
-                    @if (ViewModel.CanCancel(enrollment))
-                    {
-                        if (_confirming == enrollment.Id)
-                        {
-                            <CommandButton Command="ViewModel.CancelCommand" Parameter="enrollment" CssClass="btn btn-danger" BusyText="Cancelling…">
-                                Confirm@(enrollment.CoursePriceInCents > 0 ? $" (refund {Money.Format(enrollment.CoursePriceInCents)})" : string.Empty)
-                            </CommandButton>
-                            <button type="button" class="btn btn-ghost" @onclick="() => _confirming = null">Keep it</button>
-                        }
-                        else
-                        {
-                            <button type="button" class="btn btn-ghost" @onclick="() => _confirming = enrollment.Id">Cancel enrollment</button>
-                        }
-                    }
-                </div>
-            </li>
+            </HelixCard>
         }
-    </ul>
+    </div>
 }
 
 @code {
-    // Two-step cancellation: the first click asks to confirm, the second one cancels.
-    private Guid? _confirming;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    // Cancelling gives the seat back and refunds a paid course: ask first.
+    private async Task CancelAsync(EnrollmentItem enrollment)
+    {
+        var refund = enrollment.CoursePriceInCents > 0 ? $" {Money.Format(enrollment.CoursePriceInCents)} will be refunded." : string.Empty;
+        var confirmed = await Confirm.AskAsync(new HelixConfirmOptions("Cancel this enrollment?")
+        {
+            Message = $"Your seat in \"{enrollment.CourseTitle ?? "this course"}\" is given back.{refund}",
+            ConfirmText = "Cancel enrollment",
+            CancelText = "Keep it",
+            Danger = true,
+        });
+
+        if (confirmed && ViewModel.CancelCommand.CanExecute(enrollment))
+        {
+            await ViewModel.CancelCommand.ExecuteAsync(enrollment);
+        }
+    }
+
+    // The steps of the enrollment saga as a stepper: the steps before ActiveIndex are done, the failed one is in error.
+    private sealed record Saga(IReadOnlyList<HelixStep> Steps, int Active, IReadOnlyCollection<int> Errors)
+    {
+        public static Saga Of(EnrollmentItem enrollment)
+        {
+            var paid = enrollment.CoursePriceInCents > 0;
+            var steps = new List<HelixStep> { new("Requested"), new("Seat held") };
+            if (paid)
+            {
+                steps.Add(new HelixStep($"Paid {Money.Format(enrollment.CoursePriceInCents)}"));
+            }
+
+            steps.Add(new HelixStep("Confirmed"));
+            var confirmed = steps.Count - 1;
+            var payment = paid ? 2 : confirmed;
+
+            switch (enrollment.State)
+            {
+                case EnrollmentState.Requested:
+                    return new Saga(steps, 1, []);
+                case EnrollmentState.SeatHeld:
+                    return new Saga(steps, payment, []);
+                case EnrollmentState.Paid:
+                    return new Saga(steps, confirmed, []);
+                case EnrollmentState.Confirmed:
+                    return new Saga(steps, steps.Count, []);
+                case EnrollmentState.Cancelled:
+                    steps.Add(new HelixStep("Cancelled"));
+                    return new Saga(steps, steps.Count - 1, [steps.Count - 1]);
+                default:
+                    // Rejected: the step that failed, as far as the rejection code tells.
+                    var failed = enrollment.RejectionCode switch
+                    {
+                        "payment.declined" or "billing.unavailable" => payment,
+                        "enrollment.confirmation_failed" => confirmed,
+                        _ => 1,
+                    };
+                    return new Saga(steps, failed, [failed]);
+            }
+        }
+    }
 }

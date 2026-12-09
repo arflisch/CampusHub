@@ -369,10 +369,95 @@ internal sealed class DemoLiveUpdates : ILiveUpdates
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
+/// <summary>
+/// A week of business events like the services write them (identifiers only), generated once per session; then a new event
+/// every <see cref="LiveGap"/>, so the page's live mode has something to show.
+/// </summary>
+internal sealed class DemoBusinessLogService(TimeProvider time) : IBusinessLogService
+{
+    private static readonly TimeSpan LiveGap = TimeSpan.FromSeconds(15);
+    private static readonly string[] Courses = ["DOTNET-101", "BLAZOR-201", "DAPR-301", "MONGO-110", "K8S-220"];
+    private static readonly string[] Reasons = ["COURSE_FULL", "PAYMENT_DECLINED", "COURSE_CLOSED"];
+    private readonly Dictionary<string, Guid> _courseIds = Courses.ToDictionary(c => c, _ => Guid.NewGuid());
+    private readonly List<BusinessLogItem> _entries = [];
+    private readonly Lock _gate = new();
+    private int _n;
+    private DateTimeOffset? _liveFrom;
+
+    public async Task<Result<IReadOnlyList<BusinessLogItem>>> ListAsync(DateTimeOffset from, string? service, CancellationToken cancellationToken)
+    {
+        await Task.Delay(250, cancellationToken);
+        lock (_gate)
+        {
+            Extend(time.GetUtcNow());
+            return Result.Ok<IReadOnlyList<BusinessLogItem>>([.. _entries.Where(e => e.Time >= from && (service is null || e.Service == service))
+                                                                         .OrderByDescending(e => e.Time)]);
+        }
+    }
+
+    // Deterministic: the n-th event picks its kind, course and delay from n, so the demo looks the same every time.
+    // The week of history is generated on the first call; after that, one event every LiveGap from that first call on.
+    private void Extend(DateTimeOffset now)
+    {
+        if (_liveFrom is not { } liveFrom)
+        {
+            for (var t = now.AddDays(-7); (t = t.AddMinutes(20 + (_n + 1) * 53 % 230)) < now;) _entries.Add(Entry(++_n, t));
+            _liveFrom = now;
+            return;
+        }
+
+        var last = _entries.Count > 0 && _entries[^1].Time > liveFrom ? _entries[^1].Time : liveFrom;
+        for (var t = last + LiveGap; t < now; t += LiveGap) _entries.Add(Entry(++_n, t));
+    }
+
+    private BusinessLogItem Entry(int n, DateTimeOffset t)
+    {
+        var code = Courses[n * 7 % Courses.Length];
+        var courseId = _courseIds[code].ToString();
+        var student = $"stu-{1000 + n * 389 % 9000}";
+        var teacher = $"tch-{10 + n % 89}";
+        var enrollmentId = Guid.CreateVersion7(t).ToString();
+        var trace = Guid.CreateVersion7(t).ToString("N");
+        const string enrollment = "CampusHub.Enrollment", catalog = "CampusHub.Catalog";
+        return (n * 37 % 100) switch
+        {
+            < 56 => new(t, "Information", $"Enrollment {enrollmentId} of student {student} confirmed in course {courseId}", enrollment, trace)
+            {
+                Identity = student, Properties = new Dictionary<string, string> { ["EnrollmentId"] = enrollmentId, ["StudentId"] = student, ["CourseId"] = courseId, ["CourseCode"] = code },
+            },
+            < 70 => new(t, "Warning", $"Enrollment {enrollmentId} of student {student} in course {courseId} rejected: {Reasons[n % Reasons.Length]}", enrollment, trace)
+            {
+                Identity = student,
+                Properties = new Dictionary<string, string> { ["EnrollmentId"] = enrollmentId, ["StudentId"] = student, ["CourseId"] = courseId, ["CourseCode"] = code, ["Reason"] = Reasons[n % Reasons.Length] },
+            },
+            < 82 => new(t, "Information", $"Enrollment {enrollmentId} in course {courseId} cancelled by student {student}", enrollment, trace)
+            {
+                Identity = student, Properties = new Dictionary<string, string> { ["EnrollmentId"] = enrollmentId, ["StudentId"] = student, ["CourseId"] = courseId, ["CourseCode"] = code },
+            },
+            < 86 => new(t, "Error", $"Payment of enrollment {enrollmentId} failed: the payment provider did not answer", enrollment, trace)
+            {
+                Identity = student,
+                Properties = new Dictionary<string, string> { ["EnrollmentId"] = enrollmentId, ["StudentId"] = student, ["CourseId"] = courseId, ["Attempt"] = (1 + n % 3).ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                Exception = "System.TimeoutException: The payment provider did not answer within 10 s.\n"
+                            + "   at CampusHub.Billing.Infrastructure.PaymentGateway.ChargeAsync(ChargeRequest request, CancellationToken ct) in PaymentGateway.cs:line 64\n"
+                            + "   at CampusHub.Enrollment.UseCases.Enrollments.SagaSteps.TakePaymentAsync(EnrollmentId id, CancellationToken ct) in SagaSteps.cs:line 118",
+            },
+            < 96 => new(t, "Information", $"Course {code} ({courseId}) published by teacher {teacher}", catalog, trace)
+            {
+                Identity = teacher, Properties = new Dictionary<string, string> { ["CourseId"] = courseId, ["CourseCode"] = code, ["TeacherId"] = teacher },
+            },
+            _ => new(t, "Warning", $"Course {code} ({courseId}) cancelled by teacher {teacher}", catalog, trace)
+            {
+                Identity = teacher, Properties = new Dictionary<string, string> { ["CourseId"] = courseId, ["CourseCode"] = code, ["TeacherId"] = teacher },
+            },
+        };
+    }
+}
+
 internal sealed class DemoCurrentUserService : ICurrentUserService
 {
     public Task<Result<CurrentUser>> GetAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(Result.Ok(new CurrentUser(DemoCampus.UserId, DemoCampus.UserName, IsTeacher: true, IsAdmin: false)));
+        Task.FromResult(Result.Ok(new CurrentUser(DemoCampus.UserId, DemoCampus.UserName, IsTeacher: true, IsAdmin: true)));
 }
 
 internal static class DemoBackend
@@ -383,6 +468,7 @@ internal static class DemoBackend
         services.AddScoped<ICourseCatalog, DemoCourseCatalog>();
         services.AddScoped<IEnrollmentService, DemoEnrollmentService>();
         services.AddScoped<INotificationService, DemoNotificationService>();
+        services.AddSingleton<IBusinessLogService, DemoBusinessLogService>();
         services.AddScoped<ICurrentUserService, DemoCurrentUserService>();
         services.AddScoped<IAccountService, DemoAccountService>();
         services.AddSingleton<ILiveUpdates, DemoLiveUpdates>();

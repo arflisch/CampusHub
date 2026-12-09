@@ -95,6 +95,7 @@ public static class CampusHubRoles
                 case Admin:
                     operations.Add(Access.CanSeeSwaggerFrontendApi);
                     operations.Add(Access.CanSeeJobs);
+                    operations.Add(Access.CanSeeBusinessLogs);
                     break;
                 case Service:
                     operations.Add(Access.AccessApplication);
