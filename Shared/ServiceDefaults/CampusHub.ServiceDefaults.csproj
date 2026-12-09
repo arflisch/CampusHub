@@ -5,6 +5,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="SharpCompress" />
+    <PackageReference Include="Snappier" />
     <FrameworkReference Include="Microsoft.AspNetCore.App"/>
     <PackageReference Include="Arc4u" />
     <PackageReference Include="Arc4u.Authorization" />
