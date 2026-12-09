@@ -1,15 +1,30 @@
 @inherits LayoutComponentBase
-@inject AppMode Mode
+@inject HelixSettingsService Settings
 
-<div class="shell">
-    <TopBar />
+@* HelixProvider applies the theme (light, dark or the computer's setting) and hosts the toasts and confirmation dialogs. *@
+<HelixProvider Theme="_theme">
+    <AppShell ThemeMode="_theme.Mode" ThemeModeChanged="SetThemeModeAsync">
+        @Body
+    </AppShell>
+</HelixProvider>
 
-    @if (Mode.IsDemo)
+@code {
+    private const string ThemeModeKey = "campushub.theme-mode";
+
+    private HelixTheme _theme = new() { Primary = "#4f46e5", Mode = HelixThemeMode.System };
+
+    protected override async Task OnInitializedAsync()
     {
-        <div class="demo-ribbon">Demo mode: in-memory data, no backend involved.</div>
+        // The user's choice is kept in the browser (localStorage, through Helix's settings store).
+        if (await Settings.LoadAsync<HelixThemeMode?>(ThemeModeKey) is { } mode)
+        {
+            _theme = _theme.Clone(mode);
+        }
     }
 
-    <main class="content">
-        @Body
-    </main>
-</div>
+    private async Task SetThemeModeAsync(HelixThemeMode mode)
+    {
+        _theme = _theme.Clone(mode);
+        await Settings.SaveAsync(ThemeModeKey, mode);
+    }
+}

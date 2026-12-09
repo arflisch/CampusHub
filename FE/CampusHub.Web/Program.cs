@@ -11,8 +11,9 @@ builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
 builder.Services.AddSingleton(TimeProvider.System);
-// Helix UI components (the business log view).
-builder.Services.AddHelix();
+// Helix UI: components, theme, toasts, confirmation dialogs and the settings store (theme choice) used by the views.
+// The only stepper shows the enrollment saga: a step in error is where it stopped, not a field the user must fix.
+builder.Services.AddHelix(options => options.Texts = (options.Texts ?? new HelixTexts()) with { StepErrorHint = "Stopped here" });
 
 // The views only know the ViewModels, the ViewModels only know the ports: the backend is chosen here.
 var isDemo = string.Equals(builder.Configuration["Api:Mode"], "Demo", StringComparison.OrdinalIgnoreCase);

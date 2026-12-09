@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Helix.Blazor;
 using Microsoft.AspNetCore.Components;
 
 namespace Dev4u.CampusHub.Web.Components;
@@ -15,7 +16,13 @@ public partial class CommandButton : IDisposable
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    [Parameter] public string CssClass { get; set; } = "btn";
+    /// <summary>Solid for the main action of a view, Ghost for secondary ones (the default).</summary>
+    [Parameter] public HelixVariant Variant { get; set; } = HelixVariant.Ghost;
+
+    /// <summary>A theme color name ("danger", "success"…) or any CSS color; the primary color when null.</summary>
+    [Parameter] public string? Color { get; set; }
+
+    [Parameter] public string? Icon { get; set; }
 
     [Parameter] public string? BusyText { get; set; }
 

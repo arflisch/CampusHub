@@ -1,17 +1,13 @@
-@* An error or information message with an optional dismiss button. *@
+@* An error or information message from a ViewModel, with an optional dismiss button. *@
 @if (!string.IsNullOrEmpty(Message))
 {
-    <div class="banner banner-@Kind" role="@(Kind == "error" ? "alert" : "status")">
-        <span>@Message</span>
-        @if (OnDismiss.HasDelegate)
-        {
-            <button type="button" class="banner-close" aria-label="Dismiss" @onclick="OnDismiss">×</button>
-        }
-    </div>
+    <HelixAlert Class="banner" Severity="Severity" Closable="OnDismiss.HasDelegate" OnClose="OnDismiss" role="@(Severity == HelixSeverity.Danger ? "alert" : "status")">
+        @Message
+    </HelixAlert>
 }
 
 @code {
     [Parameter] public string? Message { get; set; }
-    [Parameter] public string Kind { get; set; } = "error";
+    [Parameter] public HelixSeverity Severity { get; set; } = HelixSeverity.Danger;
     [Parameter] public EventCallback OnDismiss { get; set; }
 }

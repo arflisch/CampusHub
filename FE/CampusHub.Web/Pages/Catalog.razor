@@ -8,67 +8,69 @@
         <h1>Course catalogue</h1>
         <p class="muted">Courses open for enrollment. Seats are limited: a request holds a seat, then confirms it.</p>
     </div>
-    <CommandButton Command="ViewModel.LoadCommand" CssClass="btn btn-ghost" BusyText="Refreshing…">Refresh</CommandButton>
+    <CommandButton Command="ViewModel.LoadCommand" Icon="refresh" BusyText="Refreshing…">Refresh</CommandButton>
 </div>
 
 <Banner Message="@ViewModel.ErrorMessage" OnDismiss="() => ViewModel.DismissErrorCommand.Execute(null)" />
-<Banner Message="@ViewModel.InfoMessage" Kind="info" />
+<Banner Message="@ViewModel.InfoMessage" Severity="HelixSeverity.Info" />
 
 @if (ViewModel.LoadCommand.IsRunning && ViewModel.IsEmpty)
 {
     <div class="grid">
         @for (var i = 0; i < 3; i++)
         {
-            <div class="card skeleton"></div>
+            <HelixCard Loading />
         }
     </div>
 }
 else if (ViewModel.IsEmpty)
 {
-    <div class="empty">No course is open for enrollment yet.</div>
+    <HelixEmptyState Icon="calendar" Title="No course yet" Description="No course is open for enrollment yet." Framed />
 }
 else
 {
     <div class="grid">
         @foreach (var course in ViewModel.Courses)
         {
-            <article class="card" @key="course.Id">
-                <div class="card-top">
-                    <span class="code">@course.Code</span>
-                    <span class="seats @(course.IsFull ? "seats-full" : string.Empty)">
-                        @(course.IsFull ? "Full" : $"{course.SeatsLeft} / {course.Capacity} seats left")
-                    </span>
-                </div>
-                <h2 class="card-title">@course.Title</h2>
-                <div class="muted small">
-                    @course.StartsAt.ToString("d MMM yyyy") → @course.EndsAt.ToString("d MMM yyyy")
-                    · <strong class="price">@Money.Format(course.PriceInCents)</strong>
-                </div>
-                <div class="meter" aria-hidden="true">
-                    <span style="width:@(Fill(course))%"></span>
-                </div>
-                <div class="card-actions">
-                    @switch (ViewModel.EnrollmentOf(course))
-                    {
-                        case CourseEnrollment.Enrolled:
-                            <span class="enrolled"><span aria-hidden="true">✓</span> Enrolled</span>
-                            break;
-                        case CourseEnrollment.InProgress:
-                            <a class="btn btn-ghost" href="enrollments">Enrollment in progress →</a>
-                            break;
-                        default:
-                            <CommandButton Command="ViewModel.EnrollCommand" Parameter="course" CssClass="btn btn-primary" BusyText="Sending…">
-                                Enroll
-                            </CommandButton>
-                            break;
-                    }
-                </div>
-            </article>
+            <HelixCard @key="course.Id" Title="@course.Title"
+                       Subtitle="@($"{course.StartsAt:d MMM yyyy} → {course.EndsAt:d MMM yyyy}")">
+                <ChildContent>
+                    <div class="course-top">
+                        <span class="code">@course.Code</span>
+                        <strong class="price">@Money.Format(course.PriceInCents)</strong>
+                    </div>
+                    <HelixProgress Value="Fill(course)" Max="100" Height="6px" Color="@(course.IsFull ? "danger" : null)"
+                                   AriaLabel="Seats taken"
+                                   Label="@(course.IsFull ? "Full" : $"{course.SeatsLeft} / {course.Capacity} seats left")" />
+                </ChildContent>
+                <Footer>
+                    <div class="card-actions">
+                        @switch (ViewModel.EnrollmentOf(course))
+                        {
+                            case CourseEnrollment.Enrolled:
+                                <HelixChip Icon="check" Text="Enrolled" Color="success" />
+                                break;
+                            case CourseEnrollment.InProgress:
+                                <HelixButton Variant="HelixVariant.Ghost" IconEnd="arrow-right" OnClick="@(() => Navigation.NavigateTo("enrollments"))">
+                                    Enrollment in progress
+                                </HelixButton>
+                                break;
+                            default:
+                                <CommandButton Command="ViewModel.EnrollCommand" Parameter="course" Variant="HelixVariant.Solid" BusyText="Sending…">
+                                    Enroll
+                                </CommandButton>
+                                break;
+                        }
+                    </div>
+                </Footer>
+            </HelixCard>
         }
     </div>
 }
 
 @code {
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
     private static int Fill(CourseItem course) =>
         course.Capacity == 0 ? 100 : (int)Math.Round(100.0 * (course.Capacity - course.SeatsLeft) / course.Capacity);
 }

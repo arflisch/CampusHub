@@ -3,7 +3,7 @@
   <PropertyGroup>
     <Arc4uVersion>9.0.0-preview38</Arc4uVersion>
     <DaprVersion>1.18.10</DaprVersion>
-    <DotNetVersion>11.0.0-rc.3.26522.148</DotNetVersion>
+    <DotNetVersion>11.0.1</DotNetVersion>
     <OpenTelemetryVersion>1.18.0</OpenTelemetryVersion>
   </PropertyGroup>
   <ItemGroup>
@@ -36,10 +36,10 @@
     <PackageVersion Include="Arc4u.Serializer" Version="$(Arc4uVersion)" />
     <PackageVersion Include="Arc4u.Serializer.JSon" Version="$(Arc4uVersion)" />
     <PackageVersion Include="Arc4u.FluentValidation" Version="$(Arc4uVersion)" />
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="13.6.2" />
-    <PackageVersion Include="Aspire.Hosting.MongoDB" Version="13.6.2" />
-    <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="13.6.2" />
-    <PackageVersion Include="Aspire.Hosting.Redis" Version="13.6.2" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="13.6.5" />
+    <PackageVersion Include="Aspire.Hosting.MongoDB" Version="13.6.5" />
+    <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="13.6.5" />
+    <PackageVersion Include="Aspire.Hosting.Redis" Version="13.6.5" />
     <PackageVersion Include="Testcontainers.MongoDb" Version="4.16.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.Uris" Version="9.0.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.Publisher.Seq" Version="9.0.0" />
@@ -108,7 +108,7 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.GrpcNetClient" Version="1.17.0-beta.1" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.19.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.19.0" />
-    <PackageVersion Include="Helix.Blazor" Version="0.3.1" />
+    <PackageVersion Include="Helix.Blazor" Version="0.5.0" />
     <PackageVersion Include="Serilog" Version="4.4.0" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="Serilog.Enrichers.Environment" Version="3.0.1" />
