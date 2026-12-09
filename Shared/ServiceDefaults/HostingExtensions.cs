@@ -2,6 +2,7 @@ using System.Net;
 using System.Reflection;
 using Arc4u.Authorization;
 using Arc4u.Diagnostics;
+using Dev4u.CampusHub.BusinessLogs;
 using Dev4u.CampusHub.Rights;
 using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Builder;
@@ -151,7 +152,9 @@ public static class HostingExtensions
         {
             if (builder is WebApplicationBuilder webBuilder)
             {
-                webBuilder.Host.UseSerilog((_, lc) => lc.ReadFrom.Configuration(builder.Configuration));
+                // Business events (logger.Business()) are also kept in MongoDB for the business log page.
+                webBuilder.Host.UseSerilog((_, lc) => lc.ReadFrom.Configuration(builder.Configuration)
+                                                        .WriteTo.BusinessLogs(builder.Configuration));
             }
 
             var useOtlpExporter = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT"));

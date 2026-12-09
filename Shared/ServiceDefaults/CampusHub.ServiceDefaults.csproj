@@ -25,6 +25,8 @@
     <PackageReference Include="OpenTelemetry.Instrumentation.Http"/>
     <PackageReference Include="OpenTelemetry.Instrumentation.GrpcNetClient"/>
     <PackageReference Include="OpenTelemetry.Instrumentation.Runtime"/>
+    <PackageReference Include="Arc4u.Diagnostics.Serilog" />
+    <PackageReference Include="MongoDB.Driver" />
     <PackageReference Include="Serilog"/>
     <PackageReference Include="Serilog.AspNetCore"/>
     <PackageReference Include="Serilog.Expressions"/>

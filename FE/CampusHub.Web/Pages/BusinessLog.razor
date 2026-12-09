@@ -1,0 +1,62 @@
+@page "/business-log"
+@inherits ViewModelComponentBase<BusinessLogViewModel>
+
+<PageTitle>Business log · CampusHub</PageTitle>
+
+@* Administrators only: the gateway route and the Notification endpoint check the right again. *@
+<div class="page-head">
+    <div>
+        <h1>Business log</h1>
+        <p class="muted">What the services did: enrollments confirmed, rejected or cancelled, courses published or cancelled. Kept 90 days.</p>
+    </div>
+    <div class="row-actions">
+        <HelixSwitch @bind-Checked="ViewModel.IsLive" Label="Live" Size="HelixSize.Sm" />
+        <select class="select" aria-label="Period" @bind="ViewModel.Period">
+            <option value="@BusinessLogPeriod.LastDay">Last 24 hours</option>
+            <option value="@BusinessLogPeriod.LastWeek">Last 7 days</option>
+            <option value="@BusinessLogPeriod.LastMonth">Last 30 days</option>
+        </select>
+        <CommandButton Command="ViewModel.LoadCommand" CssClass="btn btn-ghost" BusyText="Refreshing…">Refresh</CommandButton>
+    </div>
+</div>
+
+<Banner Message="@ViewModel.ErrorMessage" OnDismiss="() => ViewModel.DismissErrorCommand.Execute(null)" />
+
+@* The period is asked to the server; the viewer filters the rest (levels, service, search, a click on a value) and exports
+   what it shows. A click on a line shows its properties, the user, the trace id and the exception. *@
+<HelixLogViewer Entries="Entries" Height="620px" TimeFormat="dd/MM HH:mm:ss" ShowPeriod="false" ExportFileName="business-log"
+                EmptyText="@(ViewModel.LoadCommand.IsRunning ? "Loading…" : "Nothing logged in this period.")" />
+
+@code {
+    // Serilog levels to the four levels of the log view; the service name without its "CampusHub." prefix. Mapped once per
+    // list the ViewModel publishes (a live tick appends to a new list), not at every render.
+    private IReadOnlyList<BusinessLogItem>? _mapped;
+    private IReadOnlyList<HelixLogEntry> _entries = [];
+
+    private IReadOnlyList<HelixLogEntry> Entries
+    {
+        get
+        {
+            if (!ReferenceEquals(_mapped, ViewModel.Entries))
+            {
+                _mapped = ViewModel.Entries;
+                _entries = [.. _mapped.Select(e => new HelixLogEntry(e.Time.LocalDateTime, Level(e.Level), e.Message, e.Service is null ? null : ShortName(e.Service))
+                {
+                    Properties = e.Properties, Exception = e.Exception, TraceId = e.TraceId, User = e.Identity,
+                })];
+            }
+
+            return _entries;
+        }
+    }
+
+    private static HelixLogLevel Level(string level) => level switch
+    {
+        "Verbose" or "Debug" => HelixLogLevel.Debug,
+        "Warning" => HelixLogLevel.Warning,
+        "Error" or "Fatal" => HelixLogLevel.Error,
+        _ => HelixLogLevel.Info,
+    };
+
+    private static string ShortName(string service) => service.StartsWith("CampusHub.", StringComparison.Ordinal) ? service["CampusHub.".Length..] : service;
+}

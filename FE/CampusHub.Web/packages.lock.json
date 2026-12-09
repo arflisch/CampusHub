@@ -2,6 +2,16 @@
   "version": 2,
   "dependencies": {
     "net11.0": {
+      "Helix.Blazor": {
+        "type": "Direct",
+        "requested": "[0.3.1, )",
+        "resolved": "0.3.1",
+        "contentHash": "baA7T/J5by3LmvHX23MzZvO/TqHlTyYRG29+3wl8yvb+JZxAJ3GQ9R5h1+Oqc7OjN3UEDwd6NZG4IR1olWzmMw==",
+        "dependencies": {
+          "Helix.Export": "0.3.1",
+          "Microsoft.AspNetCore.Components.Web": "10.0.11"
+        }
+      },
       "Microsoft.AspNetCore.App.Internal.Assets": {
         "type": "Direct",
         "requested": "[11.0.0-rc.3.26522.148, )",
@@ -66,6 +76,11 @@
         "requested": "[10.35.0.4138, )",
         "resolved": "10.35.0.4138",
         "contentHash": "T5o/tuyPw9pHRkyWxW07TkSri4I4pLpqwH922JuhphDjHAM7BUHaGE67h/w+65evHsIar8mYB2Ey6OmOLj9QDw=="
+      },
+      "Helix.Export": {
+        "type": "Transitive",
+        "resolved": "0.3.1",
+        "contentHash": "Evg3q+lNpVqvfOuv+Oz3EJu7yASCE9wYscJwGIRlZek3UKAkbhbf98Xe8wsjAukKgYJQz4iFQ4Pf/kWiLMUttQ=="
       },
       "Microsoft.AspNetCore.Authorization": {
         "type": "Transitive",

@@ -43,6 +43,13 @@ public interface INotificationService
     Task<Result> MarkAllReadAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>The business log of every service (administrators only).</summary>
+public interface IBusinessLogService
+{
+    /// <summary>Newest first, from <paramref name="from"/>; <paramref name="service"/> null for every service.</summary>
+    Task<Result<IReadOnlyList<BusinessLogItem>>> ListAsync(DateTimeOffset from, string? service, CancellationToken cancellationToken);
+}
+
 /// <summary>What the student owns: payments (Billing) and certificates (Grading).</summary>
 public interface IAccountService
 {

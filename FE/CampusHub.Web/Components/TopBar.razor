@@ -1,7 +1,7 @@
 @inherits ViewModelComponentBase<ShellViewModel>
 @inject AppMode Mode
 
-@* Navigation and signed-in user. The Teaching menu is only shown to teachers; the services check the right again. *@
+@* Navigation and signed-in user. Teaching is only shown to teachers, Business log to administrators; the services check the right again. *@
 <header class="topbar">
     <a class="brand" href="">
         <img src="favicon.svg" alt="" width="28" height="28" />
@@ -22,6 +22,10 @@
             }
         </NavLink>
         <NavLink href="account">My account</NavLink>
+        @if (ViewModel.IsAdmin)
+        {
+            <NavLink href="business-log">Business log</NavLink>
+        }
     </nav>
     <div class="user">
         @if (ViewModel.User is { } user)

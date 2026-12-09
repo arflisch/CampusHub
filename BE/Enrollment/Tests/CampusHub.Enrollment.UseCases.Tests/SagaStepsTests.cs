@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Dev4u.CampusHub.BusinessLogs;
 using Dev4u.CampusHub.Enrollment.Domain.Enrollments;
 using Dev4u.CampusHub.Enrollment.UseCases.Enrollments;
 using Dev4u.CampusHub.Errors;
@@ -12,6 +13,7 @@ public class SagaStepsTests
 {
     private readonly Mock<IEnrollmentRepository> _repository = new();
     private readonly Mock<ICourseSeats> _seats = new();
+    private readonly TestLoggers _loggers = new();
     private readonly StudentEnrollment _enrollment = StudentEnrollment.Request(Guid.NewGuid(), Guid.NewGuid(), "student-1", DateTimeOffset.UtcNow).Value;
 
     public SagaStepsTests()
@@ -73,11 +75,33 @@ public class SagaStepsTests
         _enrollment.MarkSeatReserved(new SeatHold(reservationId, "Intro", DateTimeOffset.UtcNow.AddDays(7), DateTimeOffset.UtcNow.AddDays(37)), DateTimeOffset.UtcNow);
         _seats.Setup(s => s.ConfirmAsync(_enrollment.CourseId, reservationId, It.IsAny<CancellationToken>())).ReturnsAsync(Result.Ok());
 
-        var result = await new ConfirmEnrollment(_repository.Object, _seats.Object, TimeProvider.System).ExecuteAsync(_enrollment.Id, CancellationToken.None);
+        var result = await new ConfirmEnrollment(_repository.Object, _seats.Object, TimeProvider.System, _loggers.For<ConfirmEnrollment>()).ExecuteAsync(_enrollment.Id, CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         _enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
         _repository.Verify(r => r.SaveAsync(It.Is<StudentEnrollment>(e => e.DomainEvents.OfType<EnrollmentConfirmed>().Any()), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Confirming_writes_a_business_log_entry_with_the_identifiers()
+    {
+        var reservationId = Guid.NewGuid();
+        _enrollment.MarkSeatReserved(new SeatHold(reservationId, "Intro", DateTimeOffset.UtcNow.AddDays(7), DateTimeOffset.UtcNow.AddDays(37)), DateTimeOffset.UtcNow);
+        _seats.Setup(s => s.ConfirmAsync(_enrollment.CourseId, reservationId, It.IsAny<CancellationToken>())).ReturnsAsync(Result.Ok());
+        _repository.Setup(r => r.SaveAsync(It.IsAny<StudentEnrollment>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Ok());
+
+        await new ConfirmEnrollment(_repository.Object, _seats.Object, TimeProvider.System, _loggers.For<ConfirmEnrollment>()).ExecuteAsync(_enrollment.Id, CancellationToken.None);
+
+        // Only this event is in the Business category, so only this one reaches the business log.
+        var business = _loggers.Events.Where(BusinessLogSink.IsBusiness).ToList();
+        business.Should().ContainSingle();
+        var entry = BusinessLogSink.ToEntry(business[0]);
+        entry.Level.Should().Be("Information");
+        entry.Template.Should().Be("Enrollment {EnrollmentId} of student {StudentId} confirmed in course {CourseId}");
+        entry.Class.Should().Contain(nameof(ConfirmEnrollment));
+        entry.Properties["EnrollmentId"].AsString.Should().Be(_enrollment.Id.ToString());
+        entry.Properties["StudentId"].AsString.Should().Be("student-1");
+        entry.Message.Should().Contain(_enrollment.CourseId.ToString());
     }
 
     [Fact]

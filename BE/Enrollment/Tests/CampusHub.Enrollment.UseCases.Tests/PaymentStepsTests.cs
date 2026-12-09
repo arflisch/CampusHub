@@ -12,6 +12,7 @@ public class PaymentStepsTests
 {
     private readonly Mock<IEnrollmentRepository> _repository = new();
     private readonly Mock<ICoursePayments> _payments = new();
+    private readonly TestLoggers _loggers = new();
 
     private StudentEnrollment SeatHeld(int priceInCents)
     {
@@ -80,7 +81,7 @@ public class PaymentStepsTests
     {
         var enrollment = SeatHeld(priceInCents: 4900);
 
-        var result = await new ConfirmEnrollment(_repository.Object, Mock.Of<ICourseSeats>(), TimeProvider.System)
+        var result = await new ConfirmEnrollment(_repository.Object, Mock.Of<ICourseSeats>(), TimeProvider.System, _loggers.For<ConfirmEnrollment>())
             .ExecuteAsync(enrollment.Id, CancellationToken.None);
 
         result.Errors.HasCode("enrollment.invalid_transition").Should().BeTrue();

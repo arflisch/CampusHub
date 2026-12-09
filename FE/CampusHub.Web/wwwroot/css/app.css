@@ -176,3 +176,10 @@ h2 { font-size: 1.1rem; margin: 0 0 .75rem; }
     .content { padding: 1rem; }
     .row { grid-template-columns: 1fr; }
 }
+
+/* Filters of the business log page. */
+.select {
+    font: inherit; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface); color: var(--text);
+}
+.select:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }

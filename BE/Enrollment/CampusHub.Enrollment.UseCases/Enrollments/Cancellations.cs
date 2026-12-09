@@ -1,7 +1,9 @@
 using Arc4u.Dependency.Attribute;
+using Arc4u.Diagnostics;
 using Dev4u.CampusHub.Enrollment.Domain.Enrollments;
 using Dev4u.CampusHub.Enrollment.UseCases.Common;
 using FluentResults;
+using Microsoft.Extensions.Logging;
 
 namespace Dev4u.CampusHub.Enrollment.UseCases.Enrollments;
 
@@ -11,7 +13,8 @@ namespace Dev4u.CampusHub.Enrollment.UseCases.Enrollments;
 /// come first: if one of them fails, nothing is recorded and the student can simply try again.
 /// </summary>
 [Export, Scoped]
-public sealed class CancelMyEnrollment(IEnrollmentRepository enrollments, ICoursePayments payments, ICourseSeats seats, TimeProvider timeProvider)
+public sealed class CancelMyEnrollment(IEnrollmentRepository enrollments, ICoursePayments payments, ICourseSeats seats, TimeProvider timeProvider,
+                                       ILogger<CancelMyEnrollment> logger)
 {
     public async Task<Result<EnrollmentDto>> ExecuteAsync(Guid enrollmentId, string studentId, CancellationToken cancellationToken)
     {
@@ -71,6 +74,7 @@ public sealed class CancelMyEnrollment(IEnrollmentRepository enrollments, ICours
                 if (result.IsSuccess)
                 {
                     EnrollmentMetrics.RecordCancelled(StudentEnrollment.CancelledByStudent);
+                    logger.Business().LogEnrollmentCancelled(current.Id, current.CourseId, current.StudentId);
                 }
             }
 

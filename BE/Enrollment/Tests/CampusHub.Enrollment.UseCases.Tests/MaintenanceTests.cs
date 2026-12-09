@@ -14,6 +14,7 @@ public class RecoverStalledEnrollmentsTests
     private readonly Mock<IEnrollmentSaga> _saga = new();
     private readonly Mock<ICourseSeats> _seats = new();
     private readonly Mock<ICoursePayments> _payments = new();
+    private readonly TestLoggers _loggers = new();
     private readonly RecoverStalledEnrollments _sut;
 
     public RecoverStalledEnrollmentsTests()
@@ -24,7 +25,7 @@ public class RecoverStalledEnrollmentsTests
         _sut = new RecoverStalledEnrollments(_repository.Object, _saga.Object,
                                              new RefundEnrollmentPayment(_repository.Object, _payments.Object),
                                              new ReleaseEnrollmentSeat(_repository.Object, _seats.Object),
-                                             new RejectEnrollment(_repository.Object, TimeProvider.System),
+                                             new RejectEnrollment(_repository.Object, TimeProvider.System, _loggers.For<RejectEnrollment>()),
                                              TimeProvider.System);
     }
 

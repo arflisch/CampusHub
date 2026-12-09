@@ -22,6 +22,9 @@ public enum Access
 
     /// <summary>Service accounts only: the service-to-service APIs (seat reservations, payments).</summary>
     CallServiceApis = 4,
+
+    /// <summary>Administrators: the business log (enrollments confirmed, rejected, cancelled; courses published, cancelled).</summary>
+    CanSeeBusinessLogs = 5,
 }
 
 public static class Operations

@@ -31,6 +31,8 @@ var billingDb = mongo.AddDatabase("billing-db", "CampusHub_Billing");
 var gradingDb = mongo.AddDatabase("grading-db", "CampusHub_Grading");
 var gradingJobsDb = mongo.AddDatabase("grading-jobs-db", "CampusHub_Grading_Jobs");
 var notificationDb = mongo.AddDatabase("notification-db", "CampusHub_Notification");
+// Business log of every service (logger.Business() events), read by the admin page through Notification.
+var logsDb = mongo.AddDatabase("logs-db", "CampusHub_Logs");
 
 // Broker of the Dapr pub/sub components (Dapr/Development/*-PubSub.yaml).
 var rabbitmq = builder.AddRabbitMQ("rabbitmq", port: 5672)
@@ -65,6 +67,7 @@ IResourceBuilder<ProjectResource> WithRoles(IResourceBuilder<ProjectResource> pr
 // (Dapr/Development/CampusHub-store-secrets-Secret.yaml), the broker connection string and the Redis password.
 IResourceBuilder<ProjectResource> WithDapr(IResourceBuilder<ProjectResource> project, string appId, int appPort) =>
     WithRoles(project).WithEnvironment("APP_API_TOKEN", daprAppToken)
+           .WithReference(logsDb, "CampusHub_Logs")
            .WithDaprSidecar(sidecar => sidecar
                .WithOptions(new DaprSidecarOptions
                {
