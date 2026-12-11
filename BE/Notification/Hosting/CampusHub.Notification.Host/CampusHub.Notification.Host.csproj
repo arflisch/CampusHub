@@ -19,6 +19,7 @@
     <PackageReference Include="Arc4u.Serializer.JSon" />
     <PackageReference Include="Grpc.AspNetCore" />
     <PackageReference Include="Grpc.AspNetCore.Server.Reflection" />
+    <PackageReference Include="Grpc.Tools" />
     <PackageReference Include="Microsoft.Extensions.Http.Polly" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="NSwag.AspNetCore" />
@@ -39,6 +40,10 @@
     </PackageReference>
     <PackageReference Include="Arc4u.MongoDB" />
     <PackageReference Include="Arc4u.AspNetCore.Versioning" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="SharpCompress" />
+    <PackageReference Include="Snappier" />
   </ItemGroup>
 
   <PropertyGroup>

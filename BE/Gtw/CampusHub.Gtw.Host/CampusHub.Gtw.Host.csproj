@@ -17,8 +17,11 @@
     <PackageReference Include="AspNetCore.HealthChecks.Redis" />
     <PackageReference Include="Grpc.AspNetCore" />
     <PackageReference Include="Arc4u.Caching.Memory" />
+    <PackageReference Include="Grpc.Tools" />
     <PackageReference Include="Microsoft.Extensions.Http.Polly" />
     <PackageReference Include="NSwag.AspNetCore" />
+    <PackageReference Include="SharpCompress" />
+    <PackageReference Include="Snappier" />
     <PackageReference Include="Yarp.ReverseProxy" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
       <PackageReference Include="AspNetCore.HealthChecks.UI" />
