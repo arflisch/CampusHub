@@ -39,6 +39,7 @@
     </PackageReference>
     <PackageReference Include="Arc4u.AspNetCore.Versioning" />
     <PackageReference Include="Arc4u.MongoDB" />
+    <PackageReference Include="Serilog.Sinks.Async" />
   </ItemGroup>
 
   <PropertyGroup>
