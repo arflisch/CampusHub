@@ -36,7 +36,7 @@
     <PackageVersion Include="Arc4u.Serializer" Version="$(Arc4uVersion)" />
     <PackageVersion Include="Arc4u.Serializer.JSon" Version="$(Arc4uVersion)" />
     <PackageVersion Include="Arc4u.FluentValidation" Version="$(Arc4uVersion)" />
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="13.6.5" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.MongoDB" Version="13.6.5" />
     <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="13.6.5" />
     <PackageVersion Include="Aspire.Hosting.Redis" Version="13.6.5" />
