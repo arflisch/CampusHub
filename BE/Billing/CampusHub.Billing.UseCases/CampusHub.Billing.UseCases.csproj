@@ -8,6 +8,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Dapr.Client" />
+    <PackageReference Include="Google.Protobuf" VersionOverride="3.37.0" />
   </ItemGroup>
 
   <ItemGroup>
